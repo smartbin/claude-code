@@ -355,3 +355,12 @@ Impeccable 设计上下文保存在 `.impeccable.md` 中。设计 Web UI（RCS �
 ### 视觉参考
 
 Anthropic 公司的设计风格 — 干净、考究、温暖的底色。大量留白，以排版为核心。避免 AI 产品常见的设计套路（渐变文字、玻璃态、霓虹色）。
+
+## Cursor Cloud specific instructions
+
+- **Runtime**: This is a Bun project (not Node). Bun is installed at `~/.bun` and is on `PATH` for both login and non-login shells (installer appended to `~/.bashrc`). Dependencies are refreshed automatically on startup by the update script (`bun install`), which also runs `postinstall` (downloads the ripgrep binary into `src/utils/vendor/ripgrep/`). No extra system deps are required.
+- **Standard commands** are in the root `package.json` / the sections above (dev, build, test, lint, typecheck). Note `precheck` = `typecheck` + `biome check --fix` + `bun test`; there is **no** `test:all` script despite older references.
+- **Services**: the primary product is the terminal CLI (`bun run dev`). Optional, non-blocking services: Remote Control Server (`bun run rcs`, listens on `RCS_PORT`, default 3000) + its Vite web UI (`cd packages/remote-control-server && bun run dev:web`), and the Mintlify docs site (`bun run docs:dev`). None of these are needed to run/test the CLI.
+- **Running the CLI without real Anthropic credentials**: point it at any OpenAI-compatible endpoint via `CLAUDE_CODE_USE_OPENAI=1 OPENAI_BASE_URL=<url> OPENAI_API_KEY=<key> OPENAI_MODEL=<name>`. First launch shows one-time onboarding (theme picker → "keep in mind" → trust-folder prompt); press Enter through each. Onboarding state is persisted in `CLAUDE_CONFIG_DIR` (defaults to `~/.claude`), so pointing that env var at an already-initialized dir skips onboarding for headless/pipe runs (`echo "..." | bun run dev -p`).
+- **Harmless startup log**: `[ripgrep] fallback: builtin rg unavailable on linux, using system rg` is expected in dev mode (the vendored binary path resolves against `dist/`); it falls back to the system `rg` and does not affect functionality.
+- **Tests**: `bun test` runs ~5900 tests. The `AutofixProgress` Ink component tests can time out (5s) only under full-suite parallel load — they pass reliably in isolation (`bun test src/commands/autofix-pr/__tests__/AutofixProgress.test.tsx`). CI is configured to tolerate this flakiness.
