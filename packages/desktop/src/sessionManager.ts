@@ -11,6 +11,7 @@
 import { type ChildProcess, spawn } from 'child_process'
 import { randomUUID } from 'crypto'
 import { createInterface } from 'readline'
+import { loadSessionHistory } from './history.js'
 import type {
   CreateSessionRequest,
   DesktopEvent,
@@ -183,7 +184,42 @@ export class SessionManager {
       })
     })
 
+    if (req.resume) {
+      // In --resume mode the CLI is silent until the first new message, so
+      // seed the event stream with stored history and mark the session ready.
+      void this.seedResumedSession(session, req.resume, cwd)
+    }
+
     return session
+  }
+
+  private async seedResumedSession(
+    session: DesktopSession,
+    resumeSessionId: string,
+    cwd: string,
+  ): Promise<void> {
+    try {
+      const history = await loadSessionHistory(resumeSessionId, cwd)
+      for (const msg of history) {
+        if (session.status === 'exited') return
+        if (
+          !session.title &&
+          msg.type === 'user' &&
+          msg.parent_tool_use_id == null
+        ) {
+          const text = firstTextBlock(msg.message)
+          if (text) session.title = text.slice(0, 80)
+        }
+        this.push(session, msg)
+      }
+    } catch (err) {
+      this.log(
+        `[desktop:session] history load failed liveId=${session.liveId}: ${String(err)}`,
+      )
+    }
+    if (session.status === 'starting') {
+      this.setStatus(session, 'ready')
+    }
   }
 
   private handleLine(session: DesktopSession, line: string): void {

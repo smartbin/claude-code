@@ -92,12 +92,15 @@
 
 ## 9. 分阶段落地计划
 
-### Phase 1：最小可用桌面壳
+### Phase 1：最小可用桌面壳（已落地，见 `packages/desktop/`）
 
-- 启动应用、侧边栏会话列表（Recents）、创建新会话、展示对话流与 stdout / stderr、支持退出。
-- 输入区基础能力：多行输入、发送、Plan mode 开关、模型指示器（只读）。
-- 登录复用现有 OAuth，配置写入本地。
-- `/desktop` 深链接可从 CLI 成功把当前会话转移到桌面应用。
+- ✅ 会话控制器服务：Bun 服务按会话拉起 CLI 子进程（`--print --input-format/--output-format stream-json --permission-prompt-tool stdio`），NDJSON → 事件缓冲 → SSE。
+- ✅ Web 壳（React + Vite，按设计稿浅色主题）：侧边栏（Active / Pinned 占位 / Recents）、主页、会话视图、多行输入区。
+- ✅ 对话流展示：用户气泡、流式助手输出（partial deltas）、可折叠工具卡片、权限卡片（Allow/Deny → control_response）、结果行、退出诊断（stderr）。
+- ✅ 会话恢复：Recents 点击 → `--resume` 拉起 + 服务端读转录 JSONL 预填历史。
+- ✅ 输入区基础能力：多行输入、发送、Plan mode 开关（对新会话生效）、模型指示器（只读）、Stop（interrupt control_request）。
+- ✅ 登录状态展示（凭据检测）；模型凭据透传 CLI（OAuth / API key / 兼容层）。
+- ⏳ 未完成（后续补齐）：`/desktop` 深链接接管、Tauri 原生窗口打包、Pinned 拖拽。
 
 ### Phase 2：会话管理与主页
 

@@ -30,6 +30,7 @@ function textOf(content: unknown): string {
           ? String((part as { text: unknown }).text)
           : '',
       )
+      .filter(text => !text.includes('<system-reminder>'))
       .join('')
   }
   return ''
